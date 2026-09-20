@@ -1,0 +1,69 @@
+PlayerHeadsLocatorBar
+Copyright (c) 2026 Rob "myGen" Hall — https://mygen.co.uk
+
+Licensed under the Creative Commons Attribution-NonCommercial-ShareAlike 4.0
+International License (CC BY-NC-SA 4.0).
+
+Full legal code:
+    https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode
+Plain-language summary:
+    https://creativecommons.org/licenses/by-nc-sa/4.0/
+
+The link above is the authoritative text. The summary below is provided for
+convenience only and does not replace it.
+
+
+YOU ARE FREE TO
+
+    Share    — copy and redistribute this addon in any medium or format.
+    Adapt    — remix, transform, and build upon it.
+
+The licensor cannot revoke these freedoms as long as you follow the terms.
+
+
+UNDER THE FOLLOWING TERMS
+
+    Attribution     — You must give appropriate credit to Rob "myGen" Hall,
+                      provide a link to the licence, and indicate if changes
+                      were made. You may do so in any reasonable manner, but
+                      not in any way that suggests the licensor endorses you
+                      or your use.
+
+    NonCommercial   — You may not use this addon for commercial purposes.
+                      This includes selling it, bundling it into a paid
+                      product or Marketplace submission, or placing it behind
+                      a paywall, subscription, or reward-gated download.
+
+    ShareAlike      — If you remix, transform, or build upon this addon, you
+                      must distribute your contributions under the same
+                      licence as the original.
+
+    No additional restrictions — You may not apply legal terms or
+                      technological measures that legally restrict others
+                      from doing anything the licence permits.
+
+
+WHAT THIS COVERS
+
+This licence covers the PlayerHeadsLocatorBar addon itself: its scripts,
+generator templates, and supporting files.
+
+
+WHAT THIS DOES NOT COVER
+
+Packs produced by the generator embed head textures rendered from player
+skins and Character Creator personas. Those likenesses are the property of the
+individual players they belong to and of Mojang/Microsoft, and are not covered
+by this licence. Nothing here grants you any right to them.
+
+Minecraft is a trademark of Mojang AB. This addon is not affiliated with,
+endorsed by, or associated with Mojang AB or Microsoft.
+
+
+NO WARRANTY
+
+This addon is provided "as is", without warranty of any kind, express or
+implied, including but not limited to the warranties of merchantability,
+fitness for a particular purpose, and non-infringement. In no event shall the
+author be liable for any claim, damages, or other liability arising from, out
+of, or in connection with the addon or its use.

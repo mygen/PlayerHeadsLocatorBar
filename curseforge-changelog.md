@@ -1,0 +1,25 @@
+# 2.0.0
+
+Initial public release.
+
+### What it does
+
+- **Player heads on the locator bar.** Every player online gets a waypoint on everyone else's locator bar showing their face, rendered from their current skin or Character Creator persona. Anyone not in the pack shows a fallback (Steve, Alex or a plain dot — your choice).
+- **Heads shrink with distance.** Four size steps spread over a range you set (default 256 blocks), so a far-off crowd doesn't fill the bar with full-size faces. Can be switched off.
+- **Vanilla dots switched off automatically**, so heads don't double up with them.
+- **Visibility rules** — sneaking, invisible and dead players, and spectators, are hidden by default like vanilla; each can be shown instead.
+- **`/phlb:heads on | dots | off`** — every player picks how *their own* bar shows other people: heads, plain dots, or nothing. No cheats needed (achievements stay on), and the choice is remembered when they rejoin.
+- **Runs entirely on the host.** Only the world owner or realm needs the pack; everyone who joins sees the heads.
+
+### The generator — locatorbar.mygen.co.uk
+
+- Add players by gamertag, one at a time or a whole list at once.
+- Upload a 64×64 skin PNG for anyone the render service can't find.
+- **Import from a Player Heads pack** — drop your BedrockPlayerHeads `.mcaddon` in and we take the player list from it.
+- Upload a pack you built here to add or remove players, refresh every head from current skins in one click, and re-download. Same pack as far as Minecraft is concerned, so it updates in place.
+- Live preview on a real in-game HUD as you build.
+
+### Notes
+
+- Needs Minecraft Bedrock **1.26.40** or newer. No experimental toggles required.
+- Head icons are drawn at the size of a vanilla locator dot — that's the engine's maximum. Textures are cropped tight so the face uses every pixel.

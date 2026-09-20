@@ -1,0 +1,7 @@
+node_modules/
+web/data/
+web/cache/
+*.log
+.DS_Store
+Thumbs.db
+*.mcaddon
