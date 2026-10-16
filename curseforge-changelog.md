@@ -1,3 +1,15 @@
+# 2.0.1
+
+### New
+
+- **A fresh new website.** locatorbar.mygen.co.uk has a new look, matching mygen.co.uk.
+- **Everything happens in your browser now.** Heads come straight from minecraftrender.com and your pack is built right on the page, so it's quicker and there's nothing to wait on.
+
+### Notes
+
+- The add-on itself works exactly as before. Packs built from now on are version 2.0.1; there's no need to rebuild an existing pack.
+- Can't find a player? Point them at **BedrockGo.com**: one quick join and they'll show up.
+
 # 2.0.0
 
 Initial public release.

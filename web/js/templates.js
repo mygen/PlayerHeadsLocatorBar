@@ -4,7 +4,7 @@
 // Generator version. A pack built by an older generator snaps to this on
 // rebuild so a rebuild that picks up script changes is labelled with the
 // release that introduced them.
-export const VERSION = [2, 0, 0];
+export const VERSION = [2, 0, 1];
 export const ENGINE_VERSION = [1, 26, 40];
 export const SERVER_MODULE_VERSION = '2.9.0';
 
