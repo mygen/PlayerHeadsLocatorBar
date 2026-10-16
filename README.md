@@ -23,7 +23,7 @@ The name must match the player's in-game name (capitalisation doesn't matter), o
 
 Heads are rendered by [minecraftrender.com](https://minecraftrender.com) from the player's gamertag. If a player can't be found:
 
-- Ask them to join **[bedrocktogether.com](https://bedrocktogether.com)** once — that makes them findable.
+- Ask them to join **[BedrockGo.com](https://bedrockgo.com)** once — that makes them findable.
 - Or use **Upload a skin file**: type their gamertag, drop in a 64×64 skin PNG, done.
 
 ### Options
@@ -96,4 +96,8 @@ The new file is the *same pack* with a higher version number, so Minecraft updat
 
 Made by [MyGen Gaming](https://mygen.co.uk). Head renders by [minecraftrender.com](https://minecraftrender.com). Licensed [CC BY-NC-SA 4.0](LICENSE).
 
-*Developers: the generator's source is in [`web/`](web/) — see [`web/lib/templates.js`](web/lib/templates.js) for the addon script that gets generated.*
+*Developers: the generator is a static site in [`web/`](web/) that runs entirely in the browser: heads come straight from minecraftrender.com and the pack is built and zipped on the page. See [`web/js/templates.js`](web/js/templates.js) for the addon script that gets generated. To try it locally, serve `web/` with any static server (e.g. `python -m http.server` inside `web/`).*
+
+### Deploying
+
+Live at https://locatorbar.mygen.co.uk, deployed with myGen-Ops (app `locatorbar`, a `manager: "static"` site): `ops deploy locatorbar`. The deploy runs [`deploy/check.mjs`](deploy/check.mjs) first (every script parses, the base files are there, `web/base/LICENSE` matches `LICENSE`, `web/` is committed). Moving off the old Express service is a one-time root step: see [`deploy/server-setup.sh`](deploy/server-setup.sh).

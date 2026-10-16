@@ -1,8 +1,5 @@
 // Pack templates: manifests, the behavior-pack script, and the members
 // manifest that lets an uploaded pack be re-opened later.
-import { readFileSync } from 'fs';
-import { dirname, join } from 'path';
-import { fileURLToPath } from 'url';
 
 // Generator version. A pack built by an older generator snaps to this on
 // rebuild so a rebuild that picks up script changes is labelled with the
@@ -112,37 +109,6 @@ export function buildManifests(version, uuids, memberCount) {
   };
 
   return { rpManifest, bpManifest };
-}
-
-// ── License ──────────────────────────────────────────────────────────────
-
-// Ships in both packs so the terms travel with the addon wherever it is
-// re-shared, not just with the repo.
-const LICENSE_TEXT = (() => {
-  try {
-    return readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'LICENSE'), 'utf8');
-  } catch {
-    return [
-      'PlayerHeadsLocatorBar',
-      'Copyright (c) 2026 Rob "myGen" Hall - https://mygen.co.uk',
-      '',
-      'Licensed under Creative Commons Attribution-NonCommercial-ShareAlike 4.0',
-      'International (CC BY-NC-SA 4.0).',
-      'https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode',
-      '',
-      'Head textures embedded in generated packs are rendered from player skins',
-      'and personas that belong to the players they depict and to',
-      'Mojang/Microsoft, and are not covered by this licence.',
-      '',
-      'Minecraft is a trademark of Mojang AB. Not affiliated with or endorsed',
-      'by Mojang AB or Microsoft.',
-      '',
-    ].join('\n');
-  }
-})();
-
-export function buildLicense() {
-  return LICENSE_TEXT;
 }
 
 // ── Members manifest ─────────────────────────────────────────────────────

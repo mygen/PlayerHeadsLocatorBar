@@ -1,13 +1,8 @@
-// Keep in sync with VERSION in web/lib/templates.js.
-const GENERATOR_VERSION = [2, 0, 0];
-
-function nextPackVersion(prev) {
-  if (!Array.isArray(prev) || prev.length !== 3) return [...GENERATOR_VERSION];
-  for (let i = 0; i < 3; i++) {
-    if (prev[i] !== GENERATOR_VERSION[i]) return prev[i] < GENERATOR_VERSION[i] ? [...GENERATOR_VERSION] : [prev[0], prev[1], prev[2] + 1];
-  }
-  return [prev[0], prev[1], prev[2] + 1];
-}
+// The page: everything runs in the browser. Heads come from
+// minecraftrender.com (js/heads.js); packs are read and built here.
+import { buildAddon, nextPackVersion } from './builder.js';
+import { parseMcaddon } from './parser.js';
+import { fetchHeadTexture, skinToTexture, validateGamertag } from './heads.js';
 
 const players = []; // { gamertag, platform, texture, source, capturedAt, refreshing?, refreshError? }
 let packInfo = null;
@@ -33,20 +28,6 @@ const optDistanceScaling = $('optDistanceScaling');
 const scaleSubOptions = $('scaleSubOptions');
 const locatorBar = $('locatorBar');
 const locatorHint = $('locatorHint');
-
-// ── Stats ────────────────────────────────────────────────────────────────
-(async () => {
-  try {
-    const res = await fetch('/api/stats');
-    if (!res.ok) return;
-    const { addonsGenerated, totalPlayers } = await res.json();
-    if (addonsGenerated > 0) {
-      $('statAddons').textContent = addonsGenerated.toLocaleString();
-      $('statPlayers').textContent = totalPlayers.toLocaleString();
-      $('statsSection').classList.remove('hidden');
-    }
-  } catch {}
-})();
 
 // ── Locator bar mock ─────────────────────────────────────────────────────
 // Scatters the added heads across the bar at fake distances so the user
@@ -87,11 +68,12 @@ function renderLocatorBar() {
 
 // ── Upload existing pack ─────────────────────────────────────────────────
 uploadArea.addEventListener('click', () => uploadInput.click());
-uploadArea.addEventListener('dragover', (e) => { e.preventDefault(); uploadArea.classList.add('border-primary/50', 'bg-primary/5'); });
-uploadArea.addEventListener('dragleave', () => uploadArea.classList.remove('border-primary/50', 'bg-primary/5'));
+uploadArea.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); uploadInput.click(); } });
+uploadArea.addEventListener('dragover', (e) => { e.preventDefault(); uploadArea.classList.add('drop-active'); });
+uploadArea.addEventListener('dragleave', () => uploadArea.classList.remove('drop-active'));
 uploadArea.addEventListener('drop', (e) => {
   e.preventDefault();
-  uploadArea.classList.remove('border-primary/50', 'bg-primary/5');
+  uploadArea.classList.remove('drop-active');
   const file = e.dataTransfer.files[0];
   if (file) handleUpload(file);
 });
@@ -109,11 +91,7 @@ async function handleUpload(file) {
   uploadArea.classList.add('hidden');
   uploadSpinnerArea.classList.remove('hidden');
   try {
-    const form = new FormData();
-    form.append('mcaddon', file);
-    const res = await fetch('/api/upload', { method: 'POST', body: form });
-    const data = await res.json();
-    if (!res.ok) { showUploadError(data.error || 'Failed to read pack'); return; }
+    const data = await parseMcaddon(file);
 
     if (data.kind === 'playerheads') {
       offerImport(data.gamertags);
@@ -133,8 +111,8 @@ async function handleUpload(file) {
 
     // Anything whose texture was missing from the pack gets re-rendered.
     for (const p of players.filter((p) => p.missing)) refreshPlayer(p.gamertag, p.platform);
-  } catch {
-    showUploadError('Network error - please try again');
+  } catch (err) {
+    showUploadError(err.message || 'Failed to read pack');
   } finally {
     uploadArea.classList.remove('hidden');
     uploadSpinnerArea.classList.add('hidden');
@@ -254,14 +232,11 @@ function findPlayer(gamertag, platform) {
 }
 
 async function lookup(gamertag, platform, fresh = false) {
-  const res = await fetch('/api/lookup', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ gamertag, platform, fresh }),
-  });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error || 'Lookup failed');
-  return data;
+  gamertag = gamertag.trim();
+  const error = validateGamertag(gamertag, platform);
+  if (error) throw new Error(error);
+  const { texture, capturedAt } = await fetchHeadTexture(gamertag, platform, { fresh });
+  return { gamertag, platform, texture, source: 'render', capturedAt };
 }
 
 async function addPlayer(gamertag, platform, { quiet = false } = {}) {
@@ -307,6 +282,8 @@ $('skinUploadBtn').addEventListener('click', () => {
   skinUploadError.classList.add('hidden');
   const gamertag = $('skinGamertag').value.trim();
   if (!gamertag) { skinUploadError.textContent = "Enter the player's gamertag first"; skinUploadError.classList.remove('hidden'); return; }
+  const invalid = validateGamertag(gamertag, 'bedrock');
+  if (invalid) { skinUploadError.textContent = invalid; skinUploadError.classList.remove('hidden'); return; }
   if (findPlayer(gamertag, 'bedrock')) { skinUploadError.textContent = `${gamertag} is already in the list`; skinUploadError.classList.remove('hidden'); return; }
   skinFileInput.click();
 });
@@ -317,13 +294,8 @@ skinFileInput.addEventListener('change', async () => {
   const gamertag = $('skinGamertag').value.trim();
   setSkinLoading(true);
   try {
-    const form = new FormData();
-    form.append('skin', file);
-    form.append('gamertag', gamertag);
-    const res = await fetch('/api/upload-skin', { method: 'POST', body: form });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || 'Upload failed');
-    players.push({ gamertag: data.gamertag, platform: 'bedrock', texture: data.texture, source: 'uploaded', capturedAt: data.capturedAt });
+    const texture = await skinToTexture(file);
+    players.push({ gamertag, platform: 'bedrock', texture, source: 'uploaded', capturedAt: new Date().toISOString() });
     renderPlayers();
     $('skinGamertag').value = '';
   } catch (err) {
@@ -422,20 +394,20 @@ function renderPlayers() {
   playerGrid.innerHTML = players.map((p) => {
     const g = escapeHtml(p.gamertag);
     const preview = p.texture
-      ? `<img src="${p.texture}" alt="${g}" class="pixel w-16 h-16 rounded-lg border bg-slate-700/80" draggable="false">`
-      : `<div class="w-16 h-16 rounded-lg border bg-muted/40 flex items-center justify-center text-muted-foreground text-xs">${p.refreshing ? '<span class="spinner"></span>' : '?'}</div>`;
+      ? `<img src="${p.texture}" alt="${g}" class="pixel head-tile w-16 h-16" draggable="false">`
+      : `<div class="head-tile w-16 h-16 flex items-center justify-center text-muted-foreground text-xs">${p.refreshing ? '<span class="spinner"></span>' : '?'}</div>`;
     return `
-    <div class="player-card bg-card rounded-xl border p-3 flex flex-col items-center gap-2 group relative">
-      <div class="absolute top-1.5 right-1.5 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+    <div class="player-card p-3 flex flex-col items-center gap-2 group relative">
+      <div class="absolute top-1.5 right-1.5 flex gap-1 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
         ${p.source === 'uploaded' ? '' : `<button data-action="refresh" data-tag="${g}" data-platform="${p.platform}" title="Re-render from current skin" ${p.refreshing ? 'disabled' : ''}
-          class="w-6 h-6 rounded-full bg-background/80 text-muted-foreground hover:text-primary hover:bg-primary/10 flex items-center justify-center text-xs">${p.refreshing ? '<span class="spinner w-3 h-3"></span>' : '&#8635;'}</button>`}
+          class="w-6 h-6 rounded-full bg-background/90 border text-muted-foreground hover:text-primary hover:border-primary/50 flex items-center justify-center text-xs">${p.refreshing ? '<span class="spinner w-3 h-3"></span>' : '&#8635;'}</button>`}
         <button data-action="remove" data-tag="${g}" data-platform="${p.platform}" title="Remove"
-          class="w-6 h-6 rounded-full bg-background/80 text-muted-foreground hover:text-red-500 hover:bg-red-50 flex items-center justify-center text-xs">&times;</button>
+          class="w-6 h-6 rounded-full bg-background/90 border text-muted-foreground hover:text-red-400 hover:border-red-400/50 flex items-center justify-center text-xs">&times;</button>
       </div>
       ${preview}
       <span class="text-xs font-medium text-center truncate w-full" title="${g}">${g}</span>
       <span class="text-[10px] text-muted-foreground -mt-1.5">${p.source === 'uploaded' ? 'uploaded skin' : (p.capturedAt ? relativeTime(p.capturedAt) : '')}</span>
-      ${p.refreshError ? `<span class="text-[10px] text-red-500 -mt-1.5 text-center">${escapeHtml(p.refreshError)}</span>` : ''}
+      ${p.refreshError ? `<span class="text-[10px] text-red-400 -mt-1.5 text-center">${escapeHtml(p.refreshError)}</span>` : ''}
     </div>`;
   }).join('');
 }
@@ -475,51 +447,17 @@ downloadBtn.addEventListener('click', async () => {
   downloadError.classList.add('hidden');
   setDownloadLoading(true);
   try {
-    const body = {
-      members: players.map((p) => ({ gamertag: p.gamertag, platform: p.platform, texture: p.texture, source: p.source, capturedAt: p.capturedAt })),
-      options: readOptions(),
-    };
-    if (packInfo) body.packInfo = packInfo;
-
-    const resp = await fetch('/api/build-stream', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-    if (!resp.ok) {
-      const data = await resp.json();
-      throw new Error(data.error || 'Build failed');
-    }
-
-    const reader = resp.body.getReader();
-    const decoder = new TextDecoder();
-    let buffer = '';
-    let buildId = null;
-    let filename = null;
-    let version = null;
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      buffer += decoder.decode(value, { stream: true });
-      const lines = buffer.split('\n');
-      buffer = lines.pop();
-      for (const line of lines) {
-        if (!line.startsWith('data: ')) continue;
-        const data = JSON.parse(line.slice(6));
-        if (data.type === 'progress') updateProgress(data);
-        else if (data.type === 'complete') { buildId = data.buildId; filename = data.filename; version = data.version; buildProgressBar.style.width = '100%'; }
-        else if (data.type === 'error') throw new Error(data.error || 'Build failed');
-      }
-    }
-    if (!buildId) throw new Error('Build failed - no download available');
-
-    buildProgressLabel.textContent = 'Downloading...';
-    const dl = await fetch(`/api/build-download/${buildId}`);
-    if (!dl.ok) throw new Error('Download failed - please try again');
-    const url = URL.createObjectURL(await dl.blob());
+    const members = players.map((p) => ({ gamertag: p.gamertag, platform: p.platform, texture: p.texture, source: p.source, capturedAt: p.capturedAt }));
+    const { blob, version, filename } = await buildAddon(members, packInfo, readOptions(), updateProgress);
+    buildProgressBar.style.width = '100%';
+    const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = filename || 'PlayerHeadsLocatorBar.mcaddon';
+    a.download = filename;
     document.body.appendChild(a);
     a.click();
     a.remove();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
     hasUnsavedWork = false;
 
     // The pack just downloaded is now the "existing" one, so a second
@@ -529,7 +467,7 @@ downloadBtn.addEventListener('click', async () => {
       packVersionInfo.textContent = `v${version.join('.')} → v${nextPackVersion(version).join('.')}`;
     }
   } catch (err) {
-    downloadError.textContent = err.message || 'Network error - please try again';
+    downloadError.textContent = err.message || 'Build failed - please try again';
     downloadError.classList.remove('hidden');
   } finally {
     setDownloadLoading(false);

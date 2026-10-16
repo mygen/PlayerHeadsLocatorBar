@@ -1,26 +1,32 @@
-import unzipper from 'unzipper';
+import { unzip } from './zip.js';
 import { sanitize, TEXTURE_DIR } from './templates.js';
+
+const decoder = new TextDecoder();
+const text = (bytes) => decoder.decode(bytes);
+
+function toDataUrl(bytes) {
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return `data:image/png;base64,${btoa(binary)}`;
+}
 
 /**
  * Parse an uploaded .mcaddon built by this generator. Returns the members
  * (with their textures as data URIs so nothing needs re-rendering), the pack
  * UUIDs/version to preserve, and the options it was built with.
  */
-export async function parseMcaddon(mcaddonBuffer) {
-  let directory;
+export async function parseMcaddon(file) {
+  if (file.size > 50 * 1024 * 1024) throw new Error('File is too large. Maximum size is 50MB.');
+  let entries;
   try {
-    directory = await unzipper.Open.buffer(mcaddonBuffer);
-  } catch {
-    throw new Error('File is not a valid ZIP archive. Please upload a .mcaddon file.');
+    entries = await unzip(await file.arrayBuffer());
+  } catch (e) {
+    throw new Error(e.message || 'File is not a valid ZIP archive. Please upload a .mcaddon file.');
   }
-  if (!directory.files || directory.files.length === 0) {
+  if (entries.size === 0) {
     throw new Error('The uploaded file is empty.');
   }
-
-  const files = {};
-  for (const entry of directory.files) {
-    if (entry.type === 'File') files[entry.path.replace(/\\/g, '/')] = await entry.buffer();
-  }
+  const files = Object.fromEntries(entries);
 
   // Manifests. Accept an optional wrapping folder so re-zipped packs work.
   let bpManifest = null;
@@ -31,7 +37,7 @@ export async function parseMcaddon(mcaddonBuffer) {
     if (!/(^|\/)manifest\.json$/.test(path)) continue;
     let manifest;
     try {
-      manifest = JSON.parse(files[path].toString('utf8'));
+      manifest = JSON.parse(text(files[path]));
     } catch {
       continue;
     }
@@ -59,7 +65,7 @@ export async function parseMcaddon(mcaddonBuffer) {
   }
   let membersManifest;
   try {
-    membersManifest = JSON.parse(files[membersPath].toString('utf8'));
+    membersManifest = JSON.parse(text(files[membersPath]));
   } catch {
     throw new Error('The pack member list is corrupted.');
   }
@@ -78,7 +84,7 @@ export async function parseMcaddon(mcaddonBuffer) {
     members.push({
       gamertag: m.gamertag,
       platform: m.platform === 'java' ? 'java' : 'bedrock',
-      texture: tex ? `data:image/png;base64,${tex.toString('base64')}` : null,
+      texture: tex ? toDataUrl(tex) : null,
       source: m.source || 'render',
       capturedAt: m.capturedAt || null,
     });
@@ -113,16 +119,16 @@ function playerHeadsGamertags(files, bpPrefix) {
   const manifestPath = `${bpPrefix}data/head_manifest.json`;
   if (files[manifestPath]) {
     try {
-      const mf = JSON.parse(files[manifestPath].toString('utf8'));
+      const mf = JSON.parse(text(files[manifestPath]));
       for (const h of mf?.heads || []) {
         if (h?.id && h.displayName) names.set(h.id, h.displayName);
       }
     } catch {}
   }
 
-  const langPath = Object.keys(files).find((f) => f.endsWith('texts/en_US.lang') && /^item\.bph:/m.test(files[f].toString('utf8')));
+  const langPath = Object.keys(files).find((f) => f.endsWith('texts/en_US.lang') && /^item\.bph:/m.test(text(files[f])));
   if (langPath) {
-    for (const line of files[langPath].toString('utf8').split('\n')) {
+    for (const line of text(files[langPath]).split('\n')) {
       const m = line.match(/^item\.bph:([a-z0-9_]+)_head=(.+?)'s Head\s*$/i);
       if (m && !names.has(m[1])) names.set(m[1], m[2]);
     }

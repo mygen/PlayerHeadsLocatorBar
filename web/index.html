@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Locator Bar Heads · myGen Gaming</title>
+  <meta name="description" content="Build a Minecraft Bedrock addon that replaces the locator bar dots with your friends' heads. Runs in your browser.">
+  <meta name="theme-color" content="#0f0d0c">
+  <meta name="color-scheme" content="dark">
+  <meta property="og:site_name" content="myGen Gaming">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Locator Bar Heads">
+  <meta property="og:description" content="Every locator bar dot becomes that player's head.">
+  <meta property="og:url" content="https://locatorbar.mygen.co.uk/">
+  <link rel="icon" type="image/png" href="favicon-96x96.png" sizes="96x96" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="shortcut icon" href="favicon.ico" />
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-title" content="myGen" />
+  <link rel="manifest" href="site.webmanifest" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Geist:wght@400;500;600&family=Geist+Mono:wght@500;700&display=swap">
+  <link rel="stylesheet" href="css/mygen.css">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            border: 'hsl(var(--border) / <alpha-value>)',
+            input: 'hsl(var(--input) / <alpha-value>)',
+            ring: 'hsl(var(--ring) / <alpha-value>)',
+            background: 'hsl(var(--background) / <alpha-value>)',
+            foreground: 'hsl(var(--foreground) / <alpha-value>)',
+            primary: { DEFAULT: 'hsl(var(--primary) / <alpha-value>)', foreground: 'hsl(var(--primary-foreground) / <alpha-value>)' },
+            secondary: { DEFAULT: 'hsl(var(--secondary) / <alpha-value>)', foreground: 'hsl(var(--secondary-foreground) / <alpha-value>)' },
+            muted: { DEFAULT: 'hsl(var(--muted) / <alpha-value>)', foreground: 'hsl(var(--muted-foreground) / <alpha-value>)' },
+            accent: { DEFAULT: 'hsl(var(--accent-hsl) / <alpha-value>)', foreground: 'hsl(var(--accent-foreground) / <alpha-value>)' },
+            card: { DEFAULT: 'hsl(var(--card) / <alpha-value>)', foreground: 'hsl(var(--card-foreground) / <alpha-value>)' },
+          },
+          borderColor: { DEFAULT: 'hsl(var(--border))' },
+          fontFamily: {
+            sans: ['Geist', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+            mono: ['Geist Mono', 'ui-monospace', 'monospace'],
+            display: ['Bricolage Grotesque', 'ui-sans-serif', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Locator Bar Heads' colour on mygen.co.uk, and the myGen palette as
+       Tailwind tokens (HSL) so the generator's own classes pick it up. */
+    :root {
+      --accent: #38bdf8;
+      --background: 20 11% 5%;
+      --foreground: 30 50% 93%;
+      --card: 20 13% 9%;
+      --card-foreground: 30 50% 93%;
+      --primary: 198 93% 60%;
+      --primary-foreground: 20 11% 5%;
+      --secondary: 142 69% 58%;
+      --secondary-foreground: 20 11% 5%;
+      --muted: 28 9% 46%;
+      --muted-foreground: 30 12% 64%;
+      --accent-hsl: 36 100% 64%;
+      --accent-foreground: 20 11% 5%;
+      --border: 30 9% 18%;
+      --input: 30 9% 22%;
+      --ring: 198 93% 60%;
+    }
+
+    /* Locator bar preview: a real in-game HUD screenshot (608x112, 3x UI
+       scale) with heads placed on the bar in percentages so it scales with
+       the page. Bar inner area spans x 35-575, centred on y 27. */
+    .locator-hud { position: relative; aspect-ratio: 608 / 112; background: url(img/locator_hud.png) center / 100% 100% no-repeat; image-rendering: pixelated; image-rendering: crisp-edges; }
+    .locator-hud .head { position: absolute; top: 24.1%; transform: translate(-50%, -50%); aspect-ratio: 1; image-rendering: pixelated; transition: left .4s ease, width .3s ease; }
+    .locator-hud .head.dim { opacity: .6; }
+    .hud-strip { background: #0b0a09; border-top: 1px solid var(--line); padding: 14px clamp(12px, 4vw, 40px) 4px; }
+    .hud-hint { background: var(--surface); border-top: 1px solid var(--line); }
+
+    .hero-banner { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: 35% 45%; display: block; }
+    @media (min-width: 640px) { .hero-banner { aspect-ratio: 2.7; object-position: center 42%; } }
+
+    .player-card { animation: scaleIn 0.3s ease-out; background: linear-gradient(180deg, var(--surface), color-mix(in srgb, var(--surface) 70%, var(--bg))); border: 1px solid var(--line); border-radius: 16px; transition: border-color .3s, box-shadow .4s, transform .4s var(--ease); }
+    .player-card:hover { border-color: color-mix(in srgb, var(--accent) 45%, transparent); box-shadow: 0 24px 50px -28px rgba(0,0,0,.9), 0 0 40px -22px var(--accent); transform: translateY(-3px); }
+    .head-tile { border-radius: 12px; background: var(--surface-3); border: 1px solid var(--line-2); }
+    .fallback-pick { display: block; width: 44px; height: 44px; border-radius: 12px; border: 2px solid var(--line-2); background: var(--surface-3); transition: border-color .2s, transform .2s var(--ease); }
+    .fallback-pick:hover { transform: translateY(-1px); }
+    input:checked + .fallback-pick { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+    input:focus-visible + .fallback-pick { outline: 2px solid var(--brand-2); outline-offset: 3px; }
+    .divider { display: flex; align-items: center; gap: 12px; color: var(--dim); font: 600 12px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; }
+    .divider::before, .divider::after { content: ''; flex: 1; border-top: 1px solid var(--line); }
+  </style>
+  <script defer src="js/site.js"></script>
+</head>
+<body class="flex flex-col min-h-screen">
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="spotlight" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="https://mygen.co.uk" aria-label="myGen Gaming home">
+        <img src="mygengaming-logo.png" alt="" width="36" height="36">
+        <span>my<b>Gen</b></span>
+        <span class="brand-site">Locator Bar Heads</span>
+      </a>
+      <nav class="nav" aria-label="Other myGen generators">
+        <a href="https://playerheads.mygen.co.uk">Player Heads</a>
+        <a href="https://paintings.mygen.co.uk">Custom Paintings</a>
+        <a href="https://structure.mygen.co.uk">Structure Checklist</a>
+      </nav>
+      <div class="header-actions">
+        <a class="btn btn-ghost btn-sm" href="https://discord.mygen.co.uk" target="_blank" rel="noopener">
+          <svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.6 5.3A17 17 0 0 0 15.4 4l-.5 1.1a15.7 15.7 0 0 0-5.8 0L8.6 4a17 17 0 0 0-4.2 1.3C1.7 9.3 1 13.2 1.3 17a17 17 0 0 0 5.2 2.6l1.1-1.8a11 11 0 0 1-1.7-.8l.4-.3a12.2 12.2 0 0 0 11.4 0l.4.3c-.5.3-1.1.6-1.7.8l1.1 1.8a17 17 0 0 0 5.2-2.6c.4-4.4-.7-8.3-3.1-11.7zM8.5 14.7c-1 0-1.9-1-1.9-2.1s.8-2.1 1.9-2.1 1.9 1 1.9 2.1-.8 2.1-1.9 2.1zm7 0c-1 0-1.9-1-1.9-2.1s.8-2.1 1.9-2.1 1.9 1 1.9 2.1-.8 2.1-1.9 2.1z"/></svg>
+          <span>Discord</span>
+        </a>
+        <a class="btn btn-brand btn-sm" href="https://ko-fi.com/mygen" target="_blank" rel="noopener">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.4a4.3 4.3 0 0 1 7.5 2.4C19.5 15.4 12 20 12 20z"/></svg>
+          <span>Support</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="flex-1">
+    <!-- Hero -->
+    <section class="p-hero">
+      <div class="p-hero-bg" aria-hidden="true"></div>
+      <div class="p-hero-grid" aria-hidden="true"></div>
+      <div class="wrap animate-slide-up">
+        <nav class="crumbs" aria-label="Breadcrumb"><a href="https://mygen.co.uk/">Home</a><span>/</span><a href="https://mygen.co.uk/#projects">Projects</a><span>/</span><span aria-current="page">Locator Bar Heads</span></nav>
+        <div class="p-title">
+          <img class="logo-lg" src="img/logo.png" alt="" width="76" height="76" style="object-fit: cover">
+          <div>
+            <h1>Locator Bar <span class="grad">Heads</span></h1>
+          </div>
+        </div>
+        <p class="p-tagline">The locator bar tells you <em>someone</em> is over there. This tells you <em>who</em>. Swap the coloured dots for your friends' actual faces, straight from their skins.</p>
+        <ul class="p-meta">
+          <li><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/></svg>Minecraft Bedrock 1.26.40+</li>
+          <li><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4" width="17" height="7" rx="1.5"/><rect x="3.5" y="13" width="17" height="7" rx="1.5"/><path d="M7.5 7.5h.01M7.5 16.5h.01"/></svg>Only the host needs it</li>
+          <li><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>No experimental toggles</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Banner + live locator bar preview -->
+    <section class="pb-10">
+      <div class="wrap max-w-5xl">
+        <div class="glow-frame animate-fade-in">
+          <div class="frame">
+            <picture>
+              <source type="image/webp" srcset="img/hero-800.webp 800w, img/hero.webp 1600w" sizes="(min-width: 1100px) 1024px, 100vw">
+              <img src="img/hero.jpg" alt="A player looking out over a Minecraft valley at sunset, two friends on a distant hill" class="hero-banner" width="1600" height="900">
+            </picture>
+            <div class="hud-strip">
+              <div class="max-w-2xl mx-auto"><div id="locatorBar" class="locator-hud w-full"></div></div>
+            </div>
+            <p id="locatorHint" class="hud-hint text-center text-sm text-muted-foreground px-4 py-3">Add players below and they'll appear on the bar. Heads shrink with distance.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Player Heads import modal -->
+    <div id="importModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true">
+      <div class="modal max-w-lg w-full p-6 animate-fade-in">
+        <div id="importPromptBody">
+          <div class="flex items-start gap-4 mb-4">
+            <div class="drop-icon">
+              <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            </div>
+            <div>
+              <h3 class="panel-title">That's a Player Heads pack</h3>
+              <p class="text-sm text-muted-foreground mt-1.5">It can't be updated here, but it has a list of players we can use. Import them and we'll render a locator bar head for each one.</p>
+            </div>
+          </div>
+          <p id="importPromptCount" class="text-sm text-muted-foreground mb-5"></p>
+          <div class="flex gap-2 justify-end">
+            <button id="importDecline" class="btn btn-ghost btn-sm">Cancel</button>
+            <button id="importAccept" class="btn btn-accent btn-sm">Import players</button>
+          </div>
+        </div>
+        <div id="importProgressBody" class="hidden">
+          <div class="flex items-center gap-3 mb-4">
+            <div class="spinner" style="color: var(--accent)"></div>
+            <div class="flex-1">
+              <h3 class="panel-title text-lg">Rendering heads&hellip;</h3>
+              <p id="importProgressLabel" class="text-sm text-muted-foreground mt-0.5">0 of 0</p>
+            </div>
+          </div>
+          <div class="progress-track">
+            <div id="importProgressBar" class="progress-bar" style="width:0%"></div>
+          </div>
+        </div>
+        <div id="importSummaryBody" class="hidden">
+          <h3 class="panel-title mb-1.5">Import complete</h3>
+          <p id="importSummaryLabel" class="text-sm text-muted-foreground mb-5"></p>
+          <div class="flex justify-end">
+            <button id="importDone" class="btn btn-accent btn-sm">Done</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Build -->
+    <section id="build" class="pb-6 pt-6">
+      <div class="wrap max-w-3xl">
+        <div class="section-head">
+          <p class="eyebrow">Build your pack</p>
+          <h2>Gamertags in, heads on the bar</h2>
+          <p>Start fresh, or bring back a pack you've already made.</p>
+        </div>
+
+        <!-- Upload existing pack -->
+        <div class="panel p-5 sm:p-6 mb-4">
+          <div id="uploadArea" role="button" tabindex="0" class="dropzone dropzone-click p-6 text-center">
+            <svg class="w-9 h-9 mx-auto mb-3 text-muted-foreground" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+            </svg>
+            <p class="font-medium">Upload an existing <span class="code">.mcaddon</span> to add or remove players</p>
+            <p class="text-sm text-muted-foreground mt-1.5">Got a Player Heads pack? Drop it here to import its players. Or start fresh by adding gamertags below.</p>
+            <input type="file" id="uploadInput" accept=".mcaddon,.zip" class="hidden">
+          </div>
+          <div id="uploadSpinnerArea" class="hidden text-center py-6">
+            <div class="spinner mx-auto mb-2" style="color: var(--accent)"></div>
+            <p class="text-sm text-muted-foreground">Reading pack...</p>
+          </div>
+          <p id="uploadError" class="mt-2 text-sm text-red-400 hidden"></p>
+          <div id="packInfoBanner" class="hidden mt-3 px-4 py-2.5 rounded-xl bg-secondary/10 border border-secondary/30 text-sm flex items-center justify-between gap-3 flex-wrap">
+            <div>
+              <span class="font-semibold text-secondary">Updating existing pack</span>
+              <span id="packVersionInfo" class="text-muted-foreground ml-1 font-mono"></span>
+            </div>
+            <div class="flex items-center gap-4 flex-shrink-0">
+              <button id="refreshAllBtn" class="inline-flex items-center gap-1.5 text-sm font-semibold text-secondary hover:underline disabled:opacity-50" title="Re-render every head from the player's current skin">&#8635; Refresh all heads</button>
+              <button id="packInfoClear" class="text-sm text-muted-foreground hover:text-foreground underline underline-offset-2">Start fresh instead</button>
+            </div>
+          </div>
+          <div id="refreshAllProgress" class="hidden mt-3">
+            <div class="flex items-center justify-between text-sm mb-1.5">
+              <span id="refreshAllLabel" class="text-muted-foreground">Refreshing...</span>
+              <span id="refreshAllCount" class="font-mono text-muted-foreground">0/0</span>
+            </div>
+            <div class="progress-track">
+              <div id="refreshAllBar" class="progress-bar" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Add players -->
+        <div class="panel p-5 sm:p-6">
+          <div class="flex items-center justify-between mb-3 gap-3">
+            <label for="gamertagInput" class="panel-title">Add players</label>
+            <button id="bulkToggle" class="link text-sm">Add several at once</button>
+          </div>
+          <div class="flex gap-2">
+            <input type="text" id="gamertagInput" placeholder="Xbox gamertag, e.g. MyGen" maxlength="16" autocomplete="off" class="field flex-1 min-w-0">
+            <button id="addBtn" class="btn btn-accent flex-shrink-0">
+              <span id="addBtnText">Add Player</span>
+              <div id="addBtnSpinner" class="spinner hidden"></div>
+            </button>
+          </div>
+          <p id="errorMsg" class="mt-2 text-sm text-red-400 hidden"></p>
+
+          <div id="bulkArea" class="hidden mt-4">
+            <label for="bulkInput" class="block text-sm font-medium mb-2">One gamertag per line</label>
+            <textarea id="bulkInput" rows="5" placeholder="MyGen&#10;PPTribalize&#10;Gizmo The Kitt" class="field w-full font-mono text-sm"></textarea>
+            <div class="flex items-center justify-between gap-3 mt-2">
+              <p id="bulkStatus" class="text-sm text-muted-foreground"></p>
+              <button id="bulkAddBtn" class="btn btn-ghost btn-sm flex-shrink-0">
+                <span id="bulkAddBtnText">Add all</span>
+                <div id="bulkAddBtnSpinner" class="spinner hidden"></div>
+              </button>
+            </div>
+          </div>
+
+          <div class="divider my-5">or</div>
+
+          <!-- Skin file upload -->
+          <label for="skinGamertag" class="block font-medium mb-2">Upload a skin file</label>
+          <div class="flex gap-2">
+            <input type="text" id="skinGamertag" placeholder="Gamertag (must match their in-game name)" maxlength="16" autocomplete="off" class="field flex-1 min-w-0">
+            <button id="skinUploadBtn" class="btn btn-ghost flex-shrink-0">
+              <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+              <span id="skinUploadBtnText">Upload Skin</span>
+              <div id="skinUploadBtnSpinner" class="spinner hidden"></div>
+            </button>
+            <input type="file" id="skinFileInput" accept=".png,image/png" class="hidden">
+          </div>
+          <p class="mt-2 text-sm text-muted-foreground">64&times;64 PNG skin file, for players the render service can't find. The name must match their in-game name (case doesn't matter).</p>
+          <p id="skinUploadError" class="mt-2 text-sm text-red-400 hidden"></p>
+
+          <p class="mt-5 text-sm text-muted-foreground flex items-center gap-2">
+            <svg class="w-4 h-4 flex-shrink-0 text-secondary" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+            Your pack is built in your browser. Only gamertags are sent, to minecraftrender.com, to draw each head.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Player grid -->
+    <section class="pb-8">
+      <div class="wrap max-w-5xl">
+        <div id="emptyState" class="text-center py-12 text-muted-foreground">
+          <svg class="w-14 h-14 mx-auto mb-4 opacity-40" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
+          </svg>
+          <p class="text-lg font-semibold text-foreground font-display">No players added yet</p>
+          <p class="text-sm mt-1">Enter a gamertag above to get started</p>
+        </div>
+        <div id="playerGrid" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-3 hidden"></div>
+      </div>
+    </section>
+
+    <!-- Options -->
+    <section id="optionsSection" class="pb-8 hidden">
+      <div class="wrap max-w-3xl">
+        <div class="panel p-5 sm:p-6 animate-fade-in">
+          <h3 class="panel-title mb-2">Add-on options</h3>
+
+          <div class="flex items-center justify-between py-4 border-b gap-4 flex-wrap">
+            <div>
+              <span class="font-medium">Players not in this pack</span>
+              <p class="text-sm text-muted-foreground mt-0.5">What to show for anyone who joins but isn't listed above</p>
+            </div>
+            <div class="flex gap-2" id="fallbackPicker" role="radiogroup" aria-label="Players not in this pack">
+              <label class="cursor-pointer" title="Steve"><input type="radio" name="fallback" value="steve" checked class="sr-only"><img src="base/steve.png" alt="Steve" class="pixel fallback-pick"></label>
+              <label class="cursor-pointer" title="Alex"><input type="radio" name="fallback" value="alex" class="sr-only"><img src="base/alex.png" alt="Alex" class="pixel fallback-pick"></label>
+              <label class="cursor-pointer" title="Plain dot"><input type="radio" name="fallback" value="dot" class="sr-only"><img src="base/dot.png" alt="Plain dot" class="pixel fallback-pick"></label>
+            </div>
+          </div>
+
+          <label class="flex items-center justify-between py-4 border-b cursor-pointer gap-4">
+            <div>
+              <span class="font-medium">Shrink heads with distance</span>
+              <p class="text-sm text-muted-foreground mt-0.5">Far-away players show as smaller heads so the bar stays readable</p>
+            </div>
+            <input type="checkbox" id="optDistanceScaling" checked class="w-5 h-5 rounded accent-primary cursor-pointer flex-shrink-0">
+          </label>
+          <div id="scaleSubOptions" class="py-3 pl-4 border-b" style="box-shadow: inset 2px 0 0 color-mix(in srgb, var(--accent) 35%, transparent)">
+            <div class="flex items-center justify-between gap-4 flex-wrap">
+              <label for="optScaleRange" class="text-sm text-muted-foreground">Distance at which heads reach their smallest size</label>
+              <div class="flex items-center gap-2">
+                <input type="number" id="optScaleRange" value="256" min="32" max="2048" step="16" class="field w-24 text-center font-mono">
+                <span class="text-sm text-muted-foreground">blocks</span>
+              </div>
+            </div>
+          </div>
+
+          <label class="flex items-center justify-between py-4 border-b cursor-pointer gap-4">
+            <div>
+              <span class="font-medium">Show sneaking players</span>
+              <p class="text-sm text-muted-foreground mt-0.5">Vanilla hides sneaking players from the bar. Turn on to always show them</p>
+            </div>
+            <input type="checkbox" id="optShowSneaking" class="w-5 h-5 rounded accent-primary cursor-pointer flex-shrink-0">
+          </label>
+          <label class="flex items-center justify-between py-4 border-b cursor-pointer gap-4">
+            <div>
+              <span class="font-medium">Show invisible players</span>
+              <p class="text-sm text-muted-foreground mt-0.5">Show players under an invisibility effect</p>
+            </div>
+            <input type="checkbox" id="optShowInvisible" class="w-5 h-5 rounded accent-primary cursor-pointer flex-shrink-0">
+          </label>
+          <label class="flex items-center justify-between py-4 border-b cursor-pointer gap-4">
+            <div>
+              <span class="font-medium">Show dead players</span>
+              <p class="text-sm text-muted-foreground mt-0.5">Keep a player's head on the bar while they're on the death screen</p>
+            </div>
+            <input type="checkbox" id="optShowDead" class="w-5 h-5 rounded accent-primary cursor-pointer flex-shrink-0">
+          </label>
+          <label class="flex items-center justify-between py-4 border-b cursor-pointer gap-4">
+            <div>
+              <span class="font-medium">Show spectators</span>
+              <p class="text-sm text-muted-foreground mt-0.5">Show players in spectator mode to everyone (spectators always see each other)</p>
+            </div>
+            <input type="checkbox" id="optShowSpectator" class="w-5 h-5 rounded accent-primary cursor-pointer flex-shrink-0">
+          </label>
+
+          <label class="flex items-center justify-between pt-4 cursor-pointer gap-4">
+            <div>
+              <span class="font-medium">Let players choose (<span class="code">/phlb:heads</span>)</span>
+              <p class="text-sm text-muted-foreground mt-0.5">Anyone can run <span class="code">/phlb:heads on</span>, <span class="code">dots</span> or <span class="code">off</span> to pick how other players appear on their own bar. No cheats needed, and remembered when they rejoin</p>
+            </div>
+            <input type="checkbox" id="optPlayerCommand" checked class="w-5 h-5 rounded accent-primary cursor-pointer flex-shrink-0">
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- Download -->
+    <section id="downloadSection" class="pb-16 hidden">
+      <div class="wrap max-w-3xl">
+        <div class="glow-frame">
+          <div class="panel panel-accent relative p-6 sm:p-8 text-center">
+            <p class="eyebrow mb-3">Ready to build?</p>
+            <h3 class="font-display text-2xl sm:text-3xl font-bold tracking-tight mb-2"><span id="playerCount">0</span> player(s) added</h3>
+            <p class="text-muted-foreground mb-6">Click below to generate your add-on.</p>
+            <button id="downloadBtn" class="btn btn-brand btn-lg">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+              <span id="downloadBtnText">Download .mcaddon</span>
+            </button>
+            <div id="buildProgress" class="hidden mt-5 text-left">
+              <div class="flex items-center justify-between text-sm mb-1.5">
+                <span id="buildProgressLabel" class="text-muted-foreground">Building...</span>
+                <span id="buildProgressCount" class="font-mono text-muted-foreground">0/0</span>
+              </div>
+              <div class="progress-track">
+                <div id="buildProgressBar" class="progress-bar" style="width: 0%"></div>
+              </div>
+            </div>
+            <p id="downloadError" class="mt-3 text-sm text-red-400 hidden"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- How it works -->
+    <section id="how" class="pb-16 pt-14 border-t" style="border-color: var(--line)">
+      <div class="wrap max-w-3xl">
+        <div class="section-head">
+          <p class="eyebrow">How it works</p>
+          <h2>Three steps. No file surgery required.</h2>
+        </div>
+
+        <div class="grid gap-3">
+          <div class="panel p-5 sm:p-6 flex items-start gap-4">
+            <span class="step-num" aria-hidden="true">1</span>
+            <div class="flex-1">
+              <h3 class="panel-title mb-2">Add your players</h3>
+              <p class="text-muted-foreground">
+                Type in each player's Xbox gamertag. We render their head from their current skin or Character Creator persona. Add as many as you like, your whole realm if you want. Hit download and we package it into a ready-to-go <span class="code">.mcaddon</span>, right here in your browser.
+              </p>
+            </div>
+          </div>
+
+          <div class="panel p-5 sm:p-6 flex items-start gap-4">
+            <span class="step-num" aria-hidden="true">2</span>
+            <div class="flex-1">
+              <h3 class="panel-title mb-2">Install it</h3>
+              <p class="text-muted-foreground">
+                Open the <span class="code">.mcaddon</span> and Minecraft imports it. Create or edit a world, go to Behavior Packs and activate it. The Resource Pack comes along automatically because the two are linked. Needs Minecraft Bedrock 1.26.40 or newer. Runs on the stable Script API, so no experimental toggles. Works on Realms too: add both packs to the realm's world.
+              </p>
+            </div>
+          </div>
+
+          <div class="panel p-5 sm:p-6 flex items-start gap-4">
+            <span class="step-num" aria-hidden="true">3</span>
+            <div class="flex-1">
+              <h3 class="panel-title mb-2">Look up</h3>
+              <p class="text-muted-foreground mb-3">
+                The pack switches off the vanilla player dots and puts a head on the bar for every player online. Anyone in the pack shows their own face; anyone else shows the fallback you picked. Heads shrink as players get further away, just like the vanilla dots fade.
+              </p>
+              <p class="text-muted-foreground">
+                Everything happens on the world host, so only the person hosting (or the realm) needs the pack. Everyone who joins sees the heads, and anyone who'd rather not can run <span class="code">/phlb:heads dots</span> or <span class="code">/phlb:heads off</span> to change what their own bar shows (no cheats required).
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid sm:grid-cols-2 gap-3 mt-3">
+          <div class="panel p-5 sm:p-6" style="border-left: 3px solid var(--brand-2)">
+            <h3 class="panel-title mb-2 flex items-center gap-2">
+              <svg class="w-5 h-5" style="color: var(--brand-2)" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              Can't find a player?
+            </h3>
+            <p class="text-muted-foreground mb-3">
+              Heads are rendered by <a href="https://minecraftrender.com" target="_blank" rel="noopener" class="link">minecraftrender.com</a> from the player's gamertag. If a player can't be found, point them at <a href="https://bedrockgo.com" target="_blank" rel="noopener" class="link">BedrockGo.com</a>: one quick join to the hub and they'll resolve. Or <strong class="text-foreground">upload their skin file</strong> using the option above; any 64&times;64 skin PNG works.
+            </p>
+            <p class="text-muted-foreground">
+              The name must match the player's in-game name (case doesn't matter) or their head won't be picked up when they join.
+            </p>
+          </div>
+
+          <div class="panel p-5 sm:p-6">
+            <h3 class="panel-title mb-2">Already got a pack?</h3>
+            <p class="text-muted-foreground">
+              Upload your existing <span class="code">.mcaddon</span> <a href="#build" class="link">at the top of the page</a>. We'll pull out everyone in it, let you add or remove players, refresh anyone's head from their current skin (or all of them at once), and repackage it with a bumped version number. Same UUIDs means Minecraft treats it as an update, so there's no need to remove the old pack first.
+            </p>
+            <p class="text-muted-foreground mt-3">
+              Already built a pack with our <a href="https://playerheads.mygen.co.uk" target="_blank" rel="noopener" class="link">Player Heads generator</a>? Upload that instead and we'll import its player list, so you don't have to type everyone in again.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div class="footer-brand">
+        <a class="brand" href="https://mygen.co.uk"><img src="mygengaming-logo.png" alt="" width="36" height="36"><span>my<b>Gen</b></span></a>
+        <p>Free add-ons, websites and tools for Minecraft Bedrock. No ads, no paywalls. Made with coffee and late nights.</p>
+      </div>
+      <div class="footer-links">
+        <div>
+          <h4>Generators</h4>
+          <ul>
+            <li><a href="https://paintings.mygen.co.uk">Custom Paintings</a></li>
+            <li><a href="https://playerheads.mygen.co.uk">Player Heads</a></li>
+            <li><a href="https://locatorbar.mygen.co.uk">Locator Bar Heads</a></li>
+            <li><a href="https://structure.mygen.co.uk">Structure Checklist</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>myGen</h4>
+          <ul>
+            <li><a href="https://mygen.co.uk/#projects">All projects</a></li>
+            <li><a href="https://mygen.co.uk/#releases">Latest releases</a></li>
+            <li><a href="https://discord.mygen.co.uk" target="_blank" rel="noopener">Discord</a></li>
+            <li><a href="https://ko-fi.com/mygen" target="_blank" rel="noopener">Ko-fi</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="wrap footer-small">
+      <span>&copy; 2026 myGen Gaming &middot; Head renders by <a href="https://minecraftrender.com" target="_blank" rel="noopener">minecraftrender.com</a> &middot; Generated packs are licensed <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a></span>
+      <span>Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.</span>
+    </div>
+  </footer>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
