@@ -89,6 +89,8 @@
     .fallback-pick { display: block; width: 44px; height: 44px; border-radius: 12px; border: 2px solid var(--line-2); background: var(--surface-3); transition: border-color .2s, transform .2s var(--ease); }
     .fallback-pick:hover { transform: translateY(-1px); }
     input:checked + .fallback-pick { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+    .compass-pick { display: flex; gap: 3px; width: auto; height: auto; padding: 6px 8px; }
+    .compass-pick img { width: 24px; height: 24px; }
     input:focus-visible + .fallback-pick { outline: 2px solid var(--brand-2); outline-offset: 3px; }
     .divider { display: flex; align-items: center; gap: 12px; color: var(--dim); font: 600 12px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; }
     .divider::before, .divider::after { content: ''; flex: 1; border-top: 1px solid var(--line); }
@@ -379,6 +381,20 @@
             <input type="checkbox" id="optShowSpectator" class="w-5 h-5 rounded accent-primary cursor-pointer flex-shrink-0">
           </label>
 
+          <label class="flex items-center justify-between py-4 border-b cursor-pointer gap-4">
+            <div>
+              <span class="font-medium">Compass letters</span>
+              <p class="text-sm text-muted-foreground mt-0.5">Show N, E, S and W on the bar, so it doubles as a compass</p>
+            </div>
+            <input type="checkbox" id="optCompass" class="w-5 h-5 rounded accent-primary cursor-pointer flex-shrink-0">
+          </label>
+          <div id="compassSubOptions" class="py-3 pl-4 border-b hidden" style="box-shadow: inset 2px 0 0 color-mix(in srgb, var(--accent) 35%, transparent)">
+            <div class="flex items-center justify-between gap-4 flex-wrap">
+              <span class="text-sm text-muted-foreground">Letter style</span>
+              <div id="compassStyles" class="flex gap-3 flex-wrap" role="radiogroup" aria-label="Compass letter style"></div>
+            </div>
+          </div>
+
           <label class="flex items-center justify-between pt-4 cursor-pointer gap-4">
             <div>
               <span class="font-medium">Let players choose (<span class="code">/phlb:heads</span>)</span>
@@ -451,7 +467,7 @@
             <div class="flex-1">
               <h3 class="panel-title mb-2">Look up</h3>
               <p class="text-muted-foreground mb-3">
-                The pack switches off the vanilla player dots and puts a head on the bar for every player online. Anyone in the pack shows their own face; anyone else shows the fallback you picked. Heads shrink as players get further away, just like the vanilla dots fade.
+                The pack switches off the vanilla player dots and puts a head on the bar for every player online. Anyone in the pack shows their own face; anyone else shows the fallback you picked. Heads shrink as players get further away, just like the vanilla dots fade. Turn on compass letters and N, E, S and W sit on the bar too.
               </p>
               <p class="text-muted-foreground">
                 Everything happens on the world host, so only the person hosting (or the realm) needs the pack. Everyone who joins sees the heads, and anyone who'd rather not can run <span class="code">/phlb:heads dots</span> or <span class="code">/phlb:heads off</span> to change what their own bar shows (no cheats required).

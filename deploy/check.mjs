@@ -22,7 +22,8 @@ for (const file of scripts) {
 rmSync(scratch, { recursive: true, force: true });
 
 // Every file the builder fetches from base/ must exist.
-for (const file of ['LICENSE', 'steve.png', 'alex.png', 'dot.png']) {
+const compass = ['classic', 'white', 'gold', 'tile'].flatMap((s) => ['n', 'e', 's', 'w'].map((l) => `compass_${s}_${l}.png`));
+for (const file of ['LICENSE', 'steve.png', 'alex.png', 'dot.png', ...compass]) {
   if (!existsSync(`web/base/${file}`)) problems.push(`web/base/${file} is missing`);
 }
 

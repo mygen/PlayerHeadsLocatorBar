@@ -1,4 +1,4 @@
-# 🧭 PLAYER HEADS LOCATOR BAR 2.0.0 — YOU'VE GOT THE HEADS. NOW GO FIND THE OWNERS. 🧭
+# 🧭 PLAYER HEADS LOCATOR BAR 2.1.0 — YOU'VE GOT THE HEADS. NOW GO FIND THE OWNERS. 🧭
 
 **STOP. LOOK UP. NO, HIGHER. THE LITTLE BAR. YES, THAT ONE.**
 
@@ -26,6 +26,12 @@ Someone stood next to you? **Full-size face.** Someone 300 blocks away mining di
 
 We switch them off for you, automatically, so you don't get a face **and** a dot stood next to each other like a bad chaperone. You don't have to touch a single gamerule.
 
+### 🧭 IT'S A COMPASS NOW 🧭
+
+**NEW IN 2.1.0.** Tick one box and **N, E, S and W** appear on the bar, sliding along as you turn. Somebody asked for it. **We built it.** You will never again dig a tunnel in confidently the wrong direction.
+
+Four letter styles: **Classic** with north in red, **White**, **Gold**, or **Tiles**. Pick one on the site and watch it on the preview bar before you download.
+
 ### 🕵️ SNEAKING, INVISIBLE, DEAD, SPECTATING 🕵️
 
 Vanilla hides all of those from the bar. **So do we, by default.** But every single one is a toggle. Want to see your sneaking friends? Toggle. Want to see invisible players because your "friend" keeps using potions to steal from your chests? **Toggle.** Want dead players to stay on the bar while they're on the respawn screen? You monster. Toggle.
@@ -38,7 +44,7 @@ Someone on your realm doesn't want faces? Fine. **They type one command:**
 - `/phlb:heads dots` — plain dots, for the nostalgic
 - `/phlb:heads off` — nothing at all, for hermits
 
-It only changes **their** bar. It **doesn't need cheats** — achievements stay on. And it **remembers** next time they join. The pack creator can switch this feature off if they'd rather everyone just looked at faces. **Democracy is optional.**
+It only changes **their** bar. It **doesn't need cheats** — And it **remembers** next time they join. The pack creator can switch this feature off if they'd rather everyone just looked at faces. **Democracy is optional.**
 
 ### 🏠 ONLY THE HOST NEEDS IT 🏠
 
@@ -52,7 +58,7 @@ Head to **[locatorbar.mygen.co.uk](https://locatorbar.mygen.co.uk)**:
 
 1. **TYPE A GAMERTAG** — their Xbox name. Any capitalisation. Or paste a whole list at once, one per line
 2. **WATCH THE BAR** — the preview is a real in-game HUD. Your friends appear on it as you add them
-3. **PICK YOUR OPTIONS** — fallback face, distance shrink, who's visible, whether players get the command
+3. **PICK YOUR OPTIONS** — fallback face, distance shrink, who's visible, compass letters, whether players get the command
 4. **HIT DOWNLOAD** — `.mcaddon` in your hands
 
 No coding. No file editing. No JSON. **GAMERTAGS IN, FACES OUT.**
@@ -83,7 +89,7 @@ Needs Minecraft Bedrock **1.26.40** or newer. **No experimental toggles required
 
 ## 🎨 IF A PLAYER CAN'T BE FOUND 🎨
 
-- **Bedrock player we can't find?** Some accounts are only visible once they've joined a cross-play server. Send them to **[bedrocktogether.com](https://bedrocktogether.com)** — one join and they're sorted.
+- **Bedrock player we can't find?** Some accounts are only visible once they've joined a cross-play server. Send them to **[BedrockGo.com](https://bedrockgo.com)** — one join and they're sorted.
 - **Still nothing?** **Upload their skin file directly** on the site. Type their exact in-game name, drop the 64×64 PNG in, done.
 - **Someone's showing up as Steve?** They're not in the pack. Or you spelt their name wrong. **It's one of those two.** It's always one of those two.
 

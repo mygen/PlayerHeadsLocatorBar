@@ -33,6 +33,7 @@ Heads are rendered by [minecraftrender.com](https://minecraftrender.com) from th
 | **Players not in this pack** | What anyone who joins but isn't in your list looks like: Steve, Alex, or a plain dot. |
 | **Shrink heads with distance** | Far-away players show as smaller heads. Set the distance at which they reach the smallest size (default 256 blocks). |
 | **Show sneaking / invisible / dead players, spectators** | Vanilla hides these. Turn any of them on to always show them. |
+| **Compass letters** | Shows N, E, S and W on the bar, so it doubles as a compass. Pick the letter style: Classic (north in red), White, Gold or Tiles. Off by default. |
 | **Let players choose** | Adds a `/phlb:heads` command so each player can decide what their own bar shows (see below). |
 
 ---
@@ -55,6 +56,7 @@ Requires Minecraft Bedrock **1.26.40** or newer. No experimental toggles.
 - Every other player shows on your locator bar as their head. People in your pack show their real face; anyone else shows the fallback you picked.
 - Heads shrink as players get further away (if you left that on).
 - The vanilla dots are switched off automatically so they don't double up.
+- If the pack was built with **Compass letters** on, N, E, S and W sit on the bar and slide along as you turn.
 
 ### Choosing what you see: `/phlb:heads`
 

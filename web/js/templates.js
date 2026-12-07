@@ -4,7 +4,7 @@
 // Generator version. A pack built by an older generator snaps to this on
 // rebuild so a rebuild that picks up script changes is labelled with the
 // release that introduced them.
-export const VERSION = [2, 0, 1];
+export const VERSION = [2, 1, 0];
 export const ENGINE_VERSION = [1, 26, 40];
 export const SERVER_MODULE_VERSION = '2.9.0';
 
@@ -39,6 +39,16 @@ export function memberKey(name) {
 // ── Options ──────────────────────────────────────────────────────────────
 
 export const FALLBACKS = ['steve', 'alex', 'dot'];
+// Compass letter textures: base/compass_<style>_<letter>.png, drawn by
+// deploy/compass-textures.mjs. The pack gets the chosen style's four as
+// _compass_<letter>.png.
+export const COMPASS_STYLES = [
+  { id: 'classic', label: 'Classic: north in red' },
+  { id: 'white', label: 'White' },
+  { id: 'gold', label: 'Gold' },
+  { id: 'tile', label: 'Tiles' },
+];
+export const COMPASS_LETTERS = ['n', 'e', 's', 'w'];
 
 /**
  * Coerce user-supplied options to the shape the script template expects.
@@ -60,6 +70,9 @@ export function normalizeOptions(options = {}) {
     // Range (blocks) at which the icon reaches its smallest size. Scaling
     // steps are spread evenly across 0..range.
     scaleRange: Math.min(Math.max(parseInt(options.scaleRange, 10) || 256, 32), 2048),
+    // N / E / S / W letters on the bar, like a compass strip.
+    compass: options.compass === true,
+    compassStyle: COMPASS_STYLES.some((s) => s.id === options.compassStyle) ? options.compassStyle : 'classic',
   };
 }
 
@@ -213,9 +226,83 @@ system.beforeEvents.startup.subscribe((event) => {
     ? 'const m = viewer.getDynamicProperty(MODE_PROPERTY);\n  return m === "dots" || m === "off" ? m : "heads";'
     : 'return "heads";';
 
-  const imports = opts.playerCommand
-    ? "world, system, PlayerWaypoint, CommandPermissionLevel, CustomCommandParamType, CustomCommandStatus"
-    : "world, system, PlayerWaypoint";
+  const compassBlock = opts.compass ? `
+// ── Compass letters: N / E / S / W ───────────────────────────────────────
+// Four location waypoints per dimension, placed so far out along each axis
+// that they sit at the same bearing for every player. The bar works out
+// that bearing itself, so the letters slide along it as a player turns and
+// nothing has to follow anyone around. Everyone in a dimension shares them.
+const COMPASS_DISTANCE = 10000000;
+const COMPASS_POINTS = [
+  { texture: "${TEXTURE_DIR}/_compass_n", x: 0, z: -1 },
+  { texture: "${TEXTURE_DIR}/_compass_e", x: 1, z: 0 },
+  { texture: "${TEXTURE_DIR}/_compass_s", x: 0, z: 1 },
+  { texture: "${TEXTURE_DIR}/_compass_w", x: -1, z: 0 }
+];
+
+// dimension id -> that dimension's four waypoints
+const compassWaypoints = new Map();
+// player id -> id of the dimension whose letters are on their bar
+const compassShown = new Map();
+
+function compassLocation(dimension, point) {
+  return { dimension, x: point.x * COMPASS_DISTANCE, y: 64, z: point.z * COMPASS_DISTANCE };
+}
+
+function compassFor(dimension) {
+  let waypoints = compassWaypoints.get(dimension.id);
+  if (!waypoints?.every((w) => w.isValid)) {
+    waypoints = COMPASS_POINTS.map((point) => new LocationWaypoint(compassLocation(dimension, point), {
+      textureBoundsList: [{ lowerBound: 0, texture: { path: point.texture, iconWidth: 1.0, iconHeight: 1.0 } }]
+    }));
+    compassWaypoints.set(dimension.id, waypoints);
+  }
+  return waypoints;
+}
+
+// Put the letters for the player's current dimension on their bar, taking
+// off the ones from the dimension they were in before.
+function showCompass(player) {
+  if (!player?.isValid) return;
+  try {
+    const bar = player.locatorBar;
+    const dimension = player.dimension;
+    const previous = compassShown.get(player.id);
+    if (previous !== undefined && previous !== dimension.id) {
+      for (const waypoint of compassWaypoints.get(previous) ?? []) {
+        if (waypoint.isValid && bar.hasWaypoint(waypoint)) bar.removeWaypoint(waypoint);
+      }
+    }
+    for (const waypoint of compassFor(dimension)) {
+      if (!bar.hasWaypoint(waypoint)) bar.addWaypoint(waypoint);
+    }
+    compassShown.set(player.id, dimension.id);
+  } catch (e) {
+    console.warn(TAG + " Could not show the compass letters on " + player.name + "'s bar: " + e);
+  }
+}
+
+world.afterEvents.playerSpawn.subscribe((event) => {
+  if (event.initialSpawn) system.run(() => showCompass(event.player));
+});
+
+world.afterEvents.playerDimensionChange.subscribe((event) => {
+  system.run(() => showCompass(event.player));
+});
+
+world.afterEvents.playerLeave.subscribe((event) => {
+  compassShown.delete(event.playerId);
+});
+
+system.run(() => {
+  for (const player of world.getAllPlayers()) showCompass(player);
+});
+` : '';
+
+  const imports = ['world', 'system', 'PlayerWaypoint']
+    .concat(opts.compass ? ['LocationWaypoint'] : [])
+    .concat(opts.playerCommand ? ['CommandPermissionLevel', 'CustomCommandParamType', 'CustomCommandStatus'] : [])
+    .join(', ');
 
   return `import { ${imports} } from "@minecraft/server";
 
@@ -335,7 +422,7 @@ function disableVanillaDots() {
   }
   console.warn(\`\${TAG} Could not disable vanilla player waypoints - heads may appear next to the default dots.\`);
 }
-${commandBlock}
+${commandBlock}${compassBlock}
 world.afterEvents.playerSpawn.subscribe((event) => {
   // Respawns and dimension changes keep the existing waypoint: it's attached
   // to the Player entity and Bedrock tracks its position for us.

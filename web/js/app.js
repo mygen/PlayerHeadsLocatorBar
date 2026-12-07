@@ -2,6 +2,7 @@
 // minecraftrender.com (js/heads.js); packs are read and built here.
 import { buildAddon, nextPackVersion } from './builder.js';
 import { parseMcaddon } from './parser.js';
+import { COMPASS_STYLES, COMPASS_LETTERS } from './templates.js';
 import { fetchHeadTexture, skinToTexture, validateGamertag } from './heads.js';
 
 const players = []; // { gamertag, platform, texture, source, capturedAt, refreshing?, refreshError? }
@@ -26,6 +27,9 @@ const packInfoBanner = $('packInfoBanner');
 const packVersionInfo = $('packVersionInfo');
 const optDistanceScaling = $('optDistanceScaling');
 const scaleSubOptions = $('scaleSubOptions');
+const optCompass = $('optCompass');
+const compassSubOptions = $('compassSubOptions');
+const compassStyles = $('compassStyles');
 const locatorBar = $('locatorBar');
 const locatorHint = $('locatorHint');
 
@@ -45,6 +49,18 @@ const ICON_W = 24 / 608;
 
 function renderLocatorBar() {
   locatorBar.querySelectorAll('.head').forEach((el) => el.remove());
+  // Compass letters sit behind the heads, where they'd be facing north-east.
+  if (optCompass.checked) {
+    [['w', 0.03], ['n', 0.36], ['e', 0.69]].forEach(([letter, at]) => {
+      const img = document.createElement('img');
+      img.src = `base/compass_${compassStyle()}_${letter}.png`;
+      img.alt = letter.toUpperCase();
+      img.className = 'head';
+      img.style.left = `${(BAR_LEFT + at * BAR_SPAN) * 100}%`;
+      img.style.width = `${ICON_W * 100}%`;
+      locatorBar.appendChild(img);
+    });
+  }
   const scaling = optDistanceScaling.checked;
   const shown = players.slice(0, 24);
   shown.forEach((p, i) => {
@@ -192,6 +208,24 @@ optDistanceScaling.addEventListener('change', () => {
   renderLocatorBar();
 });
 
+// Compass letters: a style picker built from the styles the templates know.
+compassStyles.innerHTML = COMPASS_STYLES.map((s, i) => `
+  <label class="cursor-pointer" title="${s.label}">
+    <input type="radio" name="compassStyle" value="${s.id}" ${i === 0 ? 'checked' : ''} class="sr-only">
+    <span class="fallback-pick compass-pick">${COMPASS_LETTERS.map((l) => `<img src="base/compass_${s.id}_${l}.png" alt="" class="pixel">`).join('')}</span>
+    <span class="sr-only">${s.label}</span>
+  </label>`).join('');
+
+function compassStyle() {
+  return document.querySelector('input[name="compassStyle"]:checked')?.value || COMPASS_STYLES[0].id;
+}
+
+optCompass.addEventListener('change', () => {
+  compassSubOptions.classList.toggle('hidden', !optCompass.checked);
+  renderLocatorBar();
+});
+compassStyles.addEventListener('change', renderLocatorBar);
+
 function readOptions() {
   return {
     fallback: document.querySelector('input[name="fallback"]:checked')?.value || 'steve',
@@ -202,6 +236,8 @@ function readOptions() {
     showDead: $('optShowDead').checked,
     showSpectator: $('optShowSpectator').checked,
     playerCommand: $('optPlayerCommand').checked,
+    compass: optCompass.checked,
+    compassStyle: compassStyle(),
   };
 }
 
@@ -216,6 +252,11 @@ function applyOptions(o) {
   $('optShowDead').checked = o.showDead === true;
   $('optShowSpectator').checked = o.showSpectator === true;
   $('optPlayerCommand').checked = o.playerCommand !== false;
+  optCompass.checked = o.compass === true;
+  const cs = document.querySelector(`input[name="compassStyle"][value="${o.compassStyle}"]`);
+  if (cs) cs.checked = true;
+  compassSubOptions.classList.toggle('hidden', !optCompass.checked);
+  renderLocatorBar();
 }
 
 // ── Add players ──────────────────────────────────────────────────────────

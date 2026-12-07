@@ -146,6 +146,12 @@ export async function buildAddon(members, packInfo = null, options = {}, onProgr
   });
   files[`${templates.RP_NAME}/${templates.TEXTURE_DIR}/_fallback.png`] = fallback;
   files[`${templates.RP_NAME}/${templates.TEXTURE_DIR}/_dot.png`] = dot;
+  if (opts.compass) {
+    const letters = await Promise.all(templates.COMPASS_LETTERS.map((l) => fetchBase(`compass_${opts.compassStyle}_${l}.png`)));
+    templates.COMPASS_LETTERS.forEach((l, i) => {
+      files[`${templates.RP_NAME}/${templates.TEXTURE_DIR}/_compass_${l}.png`] = letters[i];
+    });
+  }
 
   const icon = await buildPackIcon(textures);
   files[`${templates.RP_NAME}/pack_icon.png`] = icon;

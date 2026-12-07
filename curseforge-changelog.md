@@ -1,3 +1,16 @@
+# 2.1.0
+
+### New
+
+- **Compass letters.** Turn on **Compass letters** when you build your pack and N, E, S and W appear on the locator bar, sliding along as you turn, so the bar doubles as a compass. Thanks to the player who asked for it.
+- **Four letter styles** to pick from on the site: Classic (north in red), White, Gold and Tiles. The preview bar shows the one you've chosen.
+
+### Notes
+
+- Compass letters are off unless you switch them on. To add them to a pack you already have, upload it to locatorbar.mygen.co.uk, tick **Compass letters** and download it again.
+- The letters show for everyone, whatever they've picked with `/phlb:heads`.
+- Still needs Minecraft Bedrock **1.26.40** or newer, with no experimental toggles.
+
 # 2.0.1
 
 ### New

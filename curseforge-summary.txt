@@ -1,1 +1,1 @@
-Swap the locator bar's dots for your friends' actual faces. Build your pack at locatorbar.mygen.co.uk from gamertags (or import your Player Heads pack), heads shrink with distance, players pick their own view with /phlb:heads. Host-only install.
+YOUR FRIENDS' FACES ON THE LOCATOR BAR. A dot tells you someone's over there. This tells you WHO. Build your pack from gamertags at locatorbar.mygen.co.uk (or import your Player Heads pack), heads shrink with distance, only the host installs it.
